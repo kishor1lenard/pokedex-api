@@ -1,7 +1,9 @@
 import requests
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from schemas.pokemon import Pokemon
 from services.pokemon_service import scan_pokemon
+from core.security import verify_token
+from repositories.pokemon_repository import get_pokemon_by_number
 
 
 app = FastAPI()
@@ -34,8 +36,8 @@ def get_pokemon(number: int):
 
 
 
-# Scan : toute la logique est dans le service
-@app.get("/pokemons/{number}/scan", response_model=Pokemon)
+# Scan protégé par le jeton Bearer (vérifié par la dépendance verify_token)
+@app.get("/pokemons/{number}/scan", response_model=Pokemon, dependencies=[Depends(verify_token)])
 def scan(number: int):
     return scan_pokemon(number)
 
