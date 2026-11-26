@@ -16,6 +16,16 @@ cursor.execute("""
     )
 """)
 
+
+# Table pour le cache des traductions de types (étape 12.5)
+cursor.execute("""
+    CREATE TABLE IF NOT EXISTS pokemon_types (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        name_fr TEXT NOT NULL
+    )
+""")
+
 connection.commit()
 connection.close()
 
