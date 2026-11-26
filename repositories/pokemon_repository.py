@@ -34,7 +34,6 @@ def get_pokemon_by_number(number: int):
 
 
 
-
 # Partie 10/ Enregistrement des Pokémon dans la base
 def insert_pokemon(pokemon: Pokemon):
     connection = get_connection()
