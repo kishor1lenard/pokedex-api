@@ -1,3 +1,4 @@
+import requests
 from fastapi import HTTPException
 
 from clients.pokeapi import get_pokemon_from_api, get_species_from_api, get_type_from_api
@@ -63,12 +64,15 @@ def scan_pokemon(number: int):
     # déjà enregistré -> pas de doublon (le sujet demande une 404)
     if get_pokemon_by_number(number) is not None:
         raise HTTPException(status_code=404, detail="Ce Pokémon est déjà dans le Pokédex")
-
-    data = get_pokemon_from_api(number)
-    if data is None:
-        raise HTTPException(status_code=404, detail="Pokémon introuvable")
-    species = get_species_from_api(number)
-    types_fr = translate_types(data["types"])
+    
+    try:    
+        data = get_pokemon_from_api(number)
+        if data is None:
+            raise HTTPException(status_code=404, detail="Pokémon introuvable")
+        species = get_species_from_api(number)
+        types_fr = translate_types(data["types"])
+    except requests.exceptions.RequestException:
+        raise HTTPException(status_code=503, detail="PokéAPI est indisponible")
 
     pokemon = Pokemon(
         number=data["id"],

@@ -1,5 +1,6 @@
 import requests
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from schemas.pokemon import Pokemon
 from services.pokemon_service import scan_pokemon
 from core.security import verify_token
@@ -7,6 +8,14 @@ from repositories.pokemon_repository import get_pokemon_by_number
 
 
 app = FastAPI()
+
+# CORS : autorise les pages HTML (autre adresse) à appeler l'API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # Route de test pour vérifier que le serveur tourne
