@@ -1,47 +1,13 @@
 import requests
 from fastapi import FastAPI, HTTPException
-from clients.pokeapi import get_pokemon_from_api, get_species_from_api, get_type_from_api
 from schemas.pokemon import Pokemon
-from repositories.pokemon_repository import get_pokemon_by_number, insert_pokemon
+from services.pokemon_service import scan_pokemon
 
 
 app = FastAPI()
 
 
-# Cherche le nom en français dans une liste "names" de PokéAPI
-def get_french_name(names, default_name):
-    for entry in names:
-        if entry["language"]["name"] == "fr":
-            return entry["name"]
-    # pas de traduction -> on garde le nom d'origine pour ne pas planter
-    return default_name
-
-# Traduit la liste des types en français
-def translate_types(api_types):
-    types_fr = []
-    for entry in api_types:
-        type_name = entry["type"]["name"]
-        type_data = get_type_from_api(type_name)
-        types_fr.append(get_french_name(type_data["names"], type_name))
-    return types_fr
-
-
-# Numéro du Pokémon dont il évolue, ou None
-def get_evolves_from_number(species_data):
-    parent = species_data["evolves_from_species"]
-    if parent is None:
-        return None
-
-    # l'URL finit par le numéro : .../pokemon-species/25/ -> 25
-    parent_number = int(parent["url"].rstrip("/").split("/")[-1])
-
-    # pré-évolution ajoutée après la Gen 1 -> on l'ignore
-    if parent_number > 151:
-        return None
-    return parent_number
-
-
-
+# Route de test pour vérifier que le serveur tourne
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -68,13 +34,10 @@ def get_pokemon(number: int):
 
 
 
-# Scan : récupère UN Pokémon sur PokéAPI et l'enregistre dans SQLite
+# Scan : toute la logique est dans le service
 @app.get("/pokemons/{number}/scan", response_model=Pokemon)
 def scan(number: int):
-    data = get_pokemon_from_api(number)
-    if data is None:
-        species = get_species_from_api(number)
-        raise HTTPException(status_code=404, detail="Pokémon introuvable")
+    return scan_pokemon(number)
 
     pokemon = Pokemon(
         number=data["id"],
