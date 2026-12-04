@@ -1,15 +1,18 @@
-import requests
+from typing import List
+
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+
+from core.security import verify_token
+from repositories.pokemon_repository import get_all_pokemons, get_pokemon_by_number
 from schemas.pokemon import Pokemon
 from services.pokemon_service import scan_pokemon
-from core.security import verify_token
-from repositories.pokemon_repository import get_pokemon_by_number
 
 
 app = FastAPI()
 
-# CORS : autorise les pages HTML (autre adresse) à appeler l'API
+# CORS (partie 16) : autorise les pages HTML, ouvertes à une autre adresse,
+# à appeler notre API
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -18,47 +21,35 @@ app.add_middleware(
 )
 
 
-# Route de test pour vérifier que le serveur tourne
+# Route de test pour vérifier que le serveur marche (partie 3)
 @app.get("/health")
 def health():
     return {"status": "ok"}
 
 
-# Version 1 : on interroge PokéAPI directement à chaque consultation
-@app.get("/pokemons/{number}")
+# Liste des Pokémon déjà enregistrés dans SQLite (partie 14)
+# On ne contacte pas PokéAPI ici
+@app.get("/pokemons", response_model=List[Pokemon])
+def list_pokemons():
+    pokemons = get_all_pokemons()
+    return pokemons
+
+
+# Fiche d'un Pokémon, lue uniquement dans SQLite (partie 13)
+@app.get("/pokemons/{number}", response_model=Pokemon)
 def get_pokemon(number: int):
-    url = f"https://pokeapi.co/api/v2/pokemon/{number}"
-    response = requests.get(url, timeout=10)
+    pokemon = get_pokemon_by_number(number)
 
-    # Numéro inconnu (ou autre problème) -> 404
-    if response.status_code != 200:
-        raise HTTPException(status_code=404, detail="Pokémon introuvable")
+    # pas dans la base -> 404
+    if pokemon is None:
+        raise HTTPException(status_code=404, detail="Pokémon pas encore découvert")
 
-    data = response.json()
-    # On ne garde que les champs utiles
-    return {
-        "number": data["id"],
-        "name": data["name"],
-        "height": data["height"],
-        "weight": data["weight"],  
-    }
+    return pokemon
 
 
-
-# Scan protégé par le jeton Bearer (vérifié par la dépendance verify_token)
+# Scan d'un Pokémon (parties 10, 12 et 15)
+# dependencies=[Depends(verify_token)] : le jeton est vérifié avant d'entrer ici
 @app.get("/pokemons/{number}/scan", response_model=Pokemon, dependencies=[Depends(verify_token)])
 def scan(number: int):
-    return scan_pokemon(number)
-
-    pokemon = Pokemon(
-        number=data["id"],
-        name=data["name"],
-        name_fr=get_french_name(species["names"], data["name"]),
-        types=translate_types(data["types"]),
-        image_url=data["sprites"]["front_default"],
-        height=data["height"] * 10,   # PokéAPI donne des décimètres -> en cm
-        weight=data["weight"] * 100,  # PokéAPI donne des hectogrammes -> en grammes
-        evolves_from_number=get_evolves_from_number(species),
-    )
-    insert_pokemon(pokemon)
+    pokemon = scan_pokemon(number)
     return pokemon
