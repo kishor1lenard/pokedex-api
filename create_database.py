@@ -1,8 +1,10 @@
 import sqlite3
 
+# On ouvre (ou on crée) le fichier de la base
 connection = sqlite3.connect("pokedex.db")
 cursor = connection.cursor()
 
+# Table des Pokémon (partie 6)
 cursor.execute("""
     CREATE TABLE IF NOT EXISTS pokemon (
         number INTEGER PRIMARY KEY,
@@ -16,8 +18,7 @@ cursor.execute("""
     )
 """)
 
-
-# Table pour le cache des traductions de types (étape 12.5)
+# Table des types traduits, qui sert de cache (partie 12.5)
 cursor.execute("""
     CREATE TABLE IF NOT EXISTS pokemon_types (
         id INTEGER PRIMARY KEY,
@@ -26,6 +27,7 @@ cursor.execute("""
     )
 """)
 
+# On enregistre les changements puis on ferme
 connection.commit()
 connection.close()
 
